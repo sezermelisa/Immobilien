@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Immobilien-Cashflow-Rechner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,500;9..144,600&family=IBM+Plex+Sans:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f4f1ea; --surface:#fbfaf6; --card:#ffffff;
+    --ink:#1b2a23; --muted:#6c7269; --faint:#9aa097;
+    --line:#e4ded1; --line-strong:#d2cbb9;
+    --accent:#2f5d4f; --accent-soft:#e7efe9; --gold:#a97b34;
+    --pos:#2f7d4f; --pos-bg:#e8f3ec; --neg:#b03e2c; --neg-bg:#f7ebe7; --amber:#a97b34; --amber-bg:#f6efe1;
+    --radius:14px; --radius-sm:9px;
+    --shadow:0 1px 2px rgba(27,42,35,.04),0 8px 28px rgba(27,42,35,.06);
+  }
+  *{box-sizing:border-box;}
+  html{scroll-behavior:smooth;}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font-family:'IBM Plex Sans',-apple-system,BlinkMacSystemFont,sans-serif;
+    font-size:15px; line-height:1.6; -webkit-font-smoothing:antialiased;
+  }
+  .num{font-family:'IBM Plex Mono',ui-monospace,monospace; font-variant-numeric:tabular-nums;}
+  h1,h2,h3,h4{font-family:'Fraunces',Georgia,serif; font-weight:500; line-height:1.15; letter-spacing:-.01em; margin:0;}
+
+  /* Header */
+  header{background:var(--accent); color:#eef3ee; position:relative; overflow:hidden;}
+  header .wrap{max-width:1180px; margin:0 auto; padding:30px 24px 26px;}
+  .brand{display:flex; align-items:center; gap:13px; margin-bottom:14px;}
+  .logo{width:38px; height:38px; border:1.5px solid #9fc0b1; border-radius:9px; display:grid; place-items:center; font-family:'Fraunces',serif; font-size:20px; color:#cfe2d7;}
+  .brand small{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:#9fc0b1;}
+  header h1{font-size:clamp(26px,4vw,40px); color:#fcfbf7;}
+  header p{margin:9px 0 0; max-width:640px; color:#bcd2c6; font-size:15px;}
+  header::after{content:""; position:absolute; right:-80px; top:-60px; width:340px; height:340px; border-radius:50%; background:radial-gradient(circle at center, rgba(169,123,52,.22), transparent 62%);}
+
+  /* Tabs */
+  nav.tabs{max-width:1180px; margin:0 auto; padding:0 24px; display:flex; gap:4px; border-bottom:1px solid var(--line); position:sticky; top:0; background:var(--bg); z-index:20;}
+  nav.tabs button{
+    appearance:none; background:none; border:none; cursor:pointer;
+    font-family:'IBM Plex Sans',sans-serif; font-size:14.5px; font-weight:500; color:var(--muted);
+    padding:15px 16px 13px; border-bottom:2px solid transparent; margin-bottom:-1px; transition:color .15s,border-color .15s;
+  }
+  nav.tabs button:hover{color:var(--ink);}
+  nav.tabs button.active{color:var(--accent); border-color:var(--accent);}
+
+  main{max-width:1180px; margin:0 auto; padding:26px 24px 60px;}
+  .panel{display:none; animation:fade .35s ease both;}
+  .panel.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(6px);} to{opacity:1; transform:none;}}
+
+  /* Calculator layout */
+  .calc-grid{display:grid; grid-template-columns:1fr 0.92fr; gap:24px; align-items:start;}
+  @media(max-width:920px){.calc-grid{grid-template-columns:1fr;}}
+
+  .group{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:18px 20px 20px; margin-bottom:18px; box-shadow:var(--shadow);}
+  .group > .gh{display:flex; align-items:baseline; gap:9px; margin-bottom:14px;}
+  .group h3{font-size:18px;}
+  .group .gh small{color:var(--faint); font-size:12px; font-family:'IBM Plex Mono',monospace;}
+
+  .field{display:flex; align-items:center; justify-content:space-between; gap:14px; padding:7px 0; border-bottom:1px dashed var(--line); }
+  .field:last-child{border-bottom:none;}
+  .field label{color:var(--ink); font-size:14px;}
+  .field label .hint{display:block; color:var(--faint); font-size:11.5px; line-height:1.4; margin-top:1px;}
+  .field .ctrl{display:flex; align-items:center; gap:7px; flex:none;}
+  input[type=number]{
+    width:108px; text-align:right; font-family:'IBM Plex Mono',monospace; font-size:14px; color:var(--ink);
+    border:1px solid var(--line-strong); border-radius:8px; padding:7px 9px; background:var(--card); transition:border-color .15s, box-shadow .15s;
+  }
+  input[type=number]:focus{outline:none; border-color:var(--accent); box-shadow:0 0 0 3px var(--accent-soft);}
+  input[type=number]:disabled{background:#f1efe9; color:var(--faint);}
+  .unit{color:var(--muted); font-size:13px; min-width:30px;}
+  input[type=range]{flex:1; accent-color:var(--accent);}
+  .rangewrap{display:flex; align-items:center; gap:12px; padding:8px 0;}
+  .rangewrap label{min-width:128px; font-size:14px;}
+  .rangewrap .val{font-family:'IBM Plex Mono',monospace; font-weight:500; min-width:96px; text-align:right;}
+
+  /* Toggle switch */
+  .switch{position:relative; width:40px; height:22px; flex:none;}
+  .switch input{opacity:0; width:0; height:0;}
+  .slider{position:absolute; inset:0; background:#cdc8bb; border-radius:22px; cursor:pointer; transition:.2s;}
+  .slider::before{content:""; position:absolute; height:16px; width:16px; left:3px; top:3px; background:#fff; border-radius:50%; transition:.2s; box-shadow:0 1px 2px rgba(0,0,0,.2);}
+  .switch input:checked + .slider{background:var(--accent);}
+  .switch input:checked + .slider::before{transform:translateX(18px);}
+
+  /* Results */
+  .results{position:sticky; top:60px;}
+  .verdict{border-radius:var(--radius); padding:16px 20px; margin-bottom:18px; border:1px solid; display:flex; align-items:center; gap:14px;}
+  .verdict .big{font-family:'Fraunces',serif; font-size:30px; font-weight:600;}
+  .verdict .lbl{font-size:13px; line-height:1.35;}
+  .v-pos{background:var(--pos-bg); border-color:#bfe0cb; color:var(--pos);}
+  .v-neg{background:var(--neg-bg); border-color:#e8c5bc; color:var(--neg);}
+  .v-amber{background:var(--amber-bg); border-color:#e4d3ad; color:var(--amber);}
+
+  .metrics{display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:18px;}
+  .metric{background:var(--card); border:1px solid var(--line); border-radius:var(--radius-sm); padding:13px 15px;}
+  .metric .k{font-size:12px; color:var(--muted); margin-bottom:3px;}
+  .metric .v{font-family:'IBM Plex Mono',monospace; font-size:21px; font-weight:500;}
+  .metric .v.pos{color:var(--pos);} .metric .v.neg{color:var(--neg);}
+
+  table.bd{width:100%; border-collapse:collapse; font-size:14px;}
+  table.bd td{padding:7px 0; border-bottom:1px solid var(--line);}
+  table.bd tr:last-child td{border-bottom:none;}
+  table.bd td.r{text-align:right; font-family:'IBM Plex Mono',monospace;}
+  table.bd td.muted{color:var(--muted);} table.bd .indent{padding-left:16px; color:var(--muted);}
+  table.bd .sect td{padding-top:13px; font-weight:600; border-top:1.5px solid var(--line-strong); border-bottom:none;}
+  .pos{color:var(--pos);} .neg{color:var(--neg);} .off{color:var(--faint);}
+
+  .toolbar{display:flex; gap:10px; flex-wrap:wrap; margin:4px 0 20px;}
+  .btn{appearance:none; cursor:pointer; font-family:'IBM Plex Sans',sans-serif; font-size:13.5px; font-weight:500; border-radius:9px; padding:9px 15px; border:1px solid var(--line-strong); background:var(--surface); color:var(--ink); transition:.15s;}
+  .btn:hover{border-color:var(--accent); color:var(--accent);}
+  .btn.primary{background:var(--accent); border-color:var(--accent); color:#fff;}
+  .btn.primary:hover{background:#264c40; color:#fff;}
+  .saved{font-size:12px; color:var(--faint); align-self:center;}
+
+  /* Prose (Erklärungen / Strategie) */
+  .prose{max-width:760px;}
+  .prose h2{font-size:27px; margin:0 0 6px;}
+  .prose .lede{color:var(--muted); font-size:16px; margin:0 0 26px;}
+  .prose h3{font-size:20px; margin:30px 0 8px; color:var(--accent);}
+  .prose h4{font-size:16px; font-family:'IBM Plex Sans',sans-serif; font-weight:600; margin:18px 0 4px;}
+  .prose p{margin:0 0 12px;}
+  .prose ul{margin:0 0 14px; padding-left:20px;} .prose li{margin-bottom:6px;}
+  .formula{font-family:'IBM Plex Mono',monospace; background:var(--accent-soft); color:var(--accent); padding:10px 14px; border-radius:9px; font-size:13.5px; margin:6px 0 14px; display:inline-block;}
+  .note{background:var(--amber-bg); border:1px solid #e4d3ad; border-left:3px solid var(--gold); border-radius:9px; padding:13px 16px; margin:16px 0; font-size:14px;}
+  .note strong{color:var(--gold);}
+  .phase{background:var(--surface); border:1px solid var(--line); border-radius:var(--radius); padding:16px 20px; margin-bottom:14px; box-shadow:var(--shadow);}
+  .phase .tag{font-family:'IBM Plex Mono',monospace; font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--gold);}
+  .phase h4{margin:2px 0 6px; font-family:'Fraunces',serif; font-size:18px; font-weight:500;}
+  .rule{display:flex; gap:11px; padding:9px 0; border-bottom:1px dashed var(--line);}
+  .rule:last-child{border:none;}
+  .rule .n{font-family:'Fraunces',serif; color:var(--gold); font-size:18px; flex:none; width:24px;}
+
+  footer{border-top:1px solid var(--line); color:var(--faint); font-size:12.5px; text-align:center; padding:22px; max-width:1180px; margin:0 auto;}
+  @media print{nav.tabs,.toolbar,header::after{display:none;} .panel{display:block!important;}}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <div class="brand">
+      <div class="logo">€</div>
+      <div><small>Immobilien · Cashflow · Vermögensaufbau</small></div>
+    </div>
+    <h1>Immobilien-Cashflow-Rechner</h1>
+    <p>Ehrliche Kalkulation für vermietete Eigentumswohnungen – mit allen Kosten, Steuer-Option und einem klaren Urteil: Trägt sich das Objekt nach Tilgung selbst?</p>
+  </div>
+</header>
+
+<nav class="tabs">
+  <button class="active" data-tab="rechner">Rechner</button>
+  <button data-tab="vermoegen">Vermögen</button>
+  <button data-tab="haushalt">Haushalt &amp; Bank</button>
+  <button data-tab="erklaerungen">Erklärungen</button>
+  <button data-tab="strategie">Strategie</button>
+</nav>
+
+<main>
+
+<!-- ============ RECHNER ============ -->
+<section class="panel active" id="rechner">
+  <div class="toolbar">
+    <button class="btn primary" onclick="resetDefaults()">Auf Standardwerte zurücksetzen</button>
+    <button class="btn" onclick="window.print()">Als PDF drucken</button>
+    <span class="saved" id="savedNote">Eingaben werden automatisch in diesem Browser gespeichert.</span>
+  </div>
+
+  <div class="calc-grid">
+    <!-- LEFT: INPUTS -->
+    <div>
+      <div class="group">
+        <div class="gh"><h3>Kauf &amp; Finanzierung</h3></div>
+        <div class="rangewrap">
+          <label>Kaufpreis</label>
+          <input type="range" id="kaufpreis" min="80000" max="500000" step="1000">
+          <span class="val num" id="kaufpreis-out"></span>
+        </div>
+        <div class="field"><label>Wohnfläche</label><div class="ctrl"><input type="number" id="flaeche" step="1"><span class="unit">m²</span></div></div>
+        <div class="field"><label>Sanierungskosten<span class="hint">wird dem Kredit zugeschlagen</span></label><div class="ctrl"><input type="number" id="sanierung" step="1000"><span class="unit">€</span></div></div>
+        <div class="field"><label>Grunderwerbsteuer<span class="hint">Bayern: 3,5 %</span></label><div class="ctrl"><input type="number" id="grest" step="0.1"><span class="unit">%</span></div></div>
+        <div class="field"><label>Notar + Grundbuch</label><div class="ctrl"><input type="number" id="notar" step="0.1"><span class="unit">%</span></div></div>
+        <div class="field"><label>Maklerprovision<span class="hint">0 bei provisionsfrei</span></label><div class="ctrl"><input type="number" id="makler" step="0.01"><span class="unit">%</span></div></div>
+        <div class="field"><label>Eigenkapital auf Kaufpreis<span class="hint">0 % = 100 % des Preises finanziert</span></label><div class="ctrl"><input type="number" id="ekproz" step="1"><span class="unit">%</span></div></div>
+        <div class="field"><label>Kaufnebenkosten mitfinanzieren?<span class="hint">aus: aus Eigenkapital · an: über Kredit</span></label><div class="ctrl"><label class="switch"><input type="checkbox" id="nkfin"><span class="slider"></span></label></div></div>
+        <div class="rangewrap"><label>Zins p.a.</label><input type="range" id="zins" min="1" max="7" step="0.1"><span class="val num" id="zins-out"></span></div>
+        <div class="rangewrap"><label>Tilgung p.a.</label><input type="range" id="tilgung" min="1" max="5" step="0.1"><span class="val num" id="tilgung-out"></span></div>
+      </div>
+
+      <div class="group">
+        <div class="gh"><h3>Miete</h3></div>
+        <div class="rangewrap"><label>Kaltmiete je m²</label><input type="range" id="mieteqm" min="6" max="20" step="0.1"><span class="val num" id="mieteqm-out"></span></div>
+        <div class="field"><label>Möblierungszuschlag<span class="hint">z. B. für Einbauküche</span></label><div class="ctrl"><input type="number" id="moeblierung" step="5"><span class="unit">€</span></div></div>
+      </div>
+
+      <div class="group">
+        <div class="gh"><h3>Laufende Kosten</h3><small>nicht auf Mieter umlegbar</small></div>
+        <div class="field"><label>Instandhaltung (m²-Methode)<span class="hint">Petersche Formel: ~1,20–1,50 €/m²</span></label><div class="ctrl"><label class="switch"><input type="checkbox" id="inston"><span class="slider"></span></label><input type="number" id="inst" step="0.05"><span class="unit">€/m²</span></div></div>
+        <div class="field"><label>Hausgeld nicht umlegbar<span class="hint">Verwaltung WEG u. a.</span></label><div class="ctrl"><input type="number" id="hausgeld" step="5"><span class="unit">€</span></div></div>
+        <div class="field"><label>Mietverwaltung (SEV)<span class="hint">0 bei Selbstverwaltung</span></label><div class="ctrl"><input type="number" id="mietverwaltung" step="5"><span class="unit">€</span></div></div>
+        <div class="field"><label>Mietausfallwagnis<span class="hint">Leerstands-/Ausfallrisiko</span></label><div class="ctrl"><label class="switch"><input type="checkbox" id="maon"><span class="slider"></span></label><input type="number" id="ma" step="0.5"><span class="unit">%</span></div></div>
+      </div>
+
+      <div class="group">
+        <div class="gh"><h3>Steuer &amp; AfA</h3><small>optional</small></div>
+        <div class="field"><label>Steuer berücksichtigen?</label><div class="ctrl"><label class="switch"><input type="checkbox" id="steueron"><span class="slider"></span></label></div></div>
+        <div class="field"><label>Persönlicher Steuersatz</label><div class="ctrl"><input type="number" id="steuersatz" step="1"><span class="unit">%</span></div></div>
+        <div class="field"><label>Gebäudeanteil<span class="hint">Grund &amp; Boden wird nicht abgeschrieben</span></label><div class="ctrl"><input type="number" id="gebanteil" step="1"><span class="unit">%</span></div></div>
+        <div class="field"><label>AfA-Satz p.a.<span class="hint">i. d. R. 2 %, Neubau ab 2023 ggf. 3 %</span></label><div class="ctrl"><input type="number" id="afasatz" step="0.5"><span class="unit">%</span></div></div>
+      </div>
+    </div>
+
+    <!-- RIGHT: RESULTS -->
+    <div class="results">
+      <div class="verdict" id="verdict">
+        <div class="big num" id="v-cf"></div>
+        <div class="lbl" id="v-lbl"></div>
+      </div>
+
+      <div class="metrics">
+        <div class="metric"><div class="k">Cashflow vor Tilgung</div><div class="v num" id="m-cfvor"></div></div>
+        <div class="metric"><div class="k">Cashflow nach Steuern</div><div class="v num" id="m-cfsteuer"></div></div>
+        <div class="metric"><div class="k">Eigenkapital eingesetzt</div><div class="v num" id="m-ek"></div></div>
+        <div class="metric"><div class="k">Kreditsumme</div><div class="v num" id="m-kredit"></div></div>
+        <div class="metric"><div class="k">Break-even Kaufpreis<span class="hint" style="font-size:11px;color:var(--faint)"> (CF n. Tilgung = 0)</span></div><div class="v num" id="m-bekauf"></div></div>
+        <div class="metric"><div class="k">Break-even Miete<span class="hint" style="font-size:11px;color:var(--faint)"> (€/m²)</span></div><div class="v num" id="m-bemiete"></div></div>
+      </div>
+
+      <div class="group" style="margin-bottom:0;">
+        <div class="gh"><h3>Aufstellung pro Monat</h3></div>
+        <table class="bd">
+          <tr><td class="muted">Kaltmiete (inkl. Zuschlag)</td><td class="r" id="r-miete"></td></tr>
+          <tr><td class="muted">Annuität (Zins + Tilgung)</td><td class="r" id="r-ann"></td></tr>
+          <tr><td class="indent">davon Zins</td><td class="r muted" id="r-zins"></td></tr>
+          <tr><td class="indent">davon Tilgung (Vermögen)</td><td class="r muted" id="r-tilg"></td></tr>
+          <tr><td class="muted">Instandhaltung</td><td class="r" id="r-inst"></td></tr>
+          <tr><td class="muted">Hausgeld (nicht umlegbar)</td><td class="r" id="r-hg"></td></tr>
+          <tr><td class="muted">Mietverwaltung</td><td class="r" id="r-mv"></td></tr>
+          <tr><td class="muted">Mietausfallwagnis</td><td class="r" id="r-ma"></td></tr>
+          <tr class="sect"><td>Cashflow nach Tilgung</td><td class="r" id="r-cfnach"></td></tr>
+          <tr><td class="muted" style="padding-top:13px;">AfA (Abschreibung) / Jahr</td><td class="r" id="r-afa" style="padding-top:13px;"></td></tr>
+          <tr><td class="muted">Steuerliches Ergebnis / Jahr</td><td class="r" id="r-erg"></td></tr>
+          <tr><td class="muted">Steuereffekt / Monat</td><td class="r" id="r-steuer"></td></tr>
+          <tr class="sect"><td>Bruttomietrendite</td><td class="r" id="r-brutto"></td></tr>
+          <tr><td>Nettomietrendite</td><td class="r" id="r-netto"></td></tr>
+          <tr><td>EK-Rendite (Cashflow, vor Steuer)</td><td class="r" id="r-ekv"></td></tr>
+          <tr><td>EK-Rendite (inkl. Tilgung, vor Steuer)</td><td class="r" id="r-eki"></td></tr>
+          <tr><td>EK-Rendite (inkl. Tilgung, nach Steuer)</td><td class="r" id="r-ekis"></td></tr>
+        </table>
+        <p style="font-size:11.5px; color:var(--faint); margin:14px 0 0;">Cashflow vor Steuern, sofern Steuer-Schalter aus. Ausgeschaltete Posten = 0 € (optimistische Sicht). Erläuterungen im Reiter „Erklärungen“.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ============ VERMÖGEN ============ -->
+<section class="panel" id="vermoegen">
+  <div class="prose" style="max-width:none;">
+    <h2>Vermögensentwicklung &amp; Wertsteigerung</h2>
+    <p class="lede">Wie sich dein Vermögen über die Jahre aufbaut – aus Tilgung (Schuldenabbau) und Wertsteigerung. Basis sind deine Eingaben im Reiter „Rechner“.</p>
+    <div class="note"><strong>Prognose, keine Garantie:</strong> Im Raum München fielen die Preise 2023–2024 um rund 10 %, erholen sich seither aber wieder. Für 2026 erwarten Gutachter moderate ~2–3 % pro Jahr; das Umland gewinnt entlang der Bahnlinien an Bedeutung. Die zweistelligen Steigerungen der 2010er sind <em>keine</em> verlässliche Erwartung. Stell die Wertsteigerung bewusst vorsichtig ein und schau dir auch das 0-%- und das Negativszenario an.</div>
+  </div>
+
+  <div class="group" style="margin-top:18px;">
+    <div class="gh"><h3>Annahmen zur Entwicklung</h3></div>
+    <div class="rangewrap"><label>Wertsteigerung p.a.</label><input type="range" id="wachstum" min="-3" max="6" step="0.1"><span class="val num" id="wachstum-out"></span></div>
+    <div class="rangewrap"><label>Mietsteigerung p.a.</label><input type="range" id="mietwachstum" min="0" max="5" step="0.1"><span class="val num" id="mietwachstum-out"></span></div>
+    <div class="rangewrap"><label>Zeitraum</label><input type="range" id="jahre" min="5" max="40" step="1"><span class="val num" id="jahre-out"></span></div>
+  </div>
+
+  <div class="metrics" style="grid-template-columns:repeat(4,1fr);">
+    <div class="metric"><div class="k">Immobilienwert nach Zeitraum</div><div class="v num" id="vm-wert"></div></div>
+    <div class="metric"><div class="k">Restschuld nach Zeitraum</div><div class="v num" id="vm-rest"></div></div>
+    <div class="metric"><div class="k">Nettovermögen im Objekt</div><div class="v num" id="vm-netto"></div></div>
+    <div class="metric"><div class="k">Vermögenszuwachs gesamt<span class="hint" style="font-size:11px;color:var(--faint)"> nach Abzug Eigenkapital</span></div><div class="v num" id="vm-zuwachs"></div></div>
+  </div>
+
+  <div class="calc-grid">
+    <div class="group">
+      <div class="gh"><h3>Aufbau über die Zeit</h3></div>
+      <div id="vm-chart" style="width:100%;"></div>
+      <div style="display:flex; gap:18px; margin-top:10px; font-size:13px; color:var(--muted);">
+        <span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:var(--accent);vertical-align:-1px;margin-right:5px;"></span>Nettovermögen</span>
+        <span><span style="display:inline-block;width:11px;height:11px;border-radius:3px;background:#cdc8bb;vertical-align:-1px;margin-right:5px;"></span>Restschuld</span>
+      </div>
+    </div>
+
+    <div>
+      <div class="group">
+        <div class="gh"><h3>Woraus es entsteht</h3></div>
+        <table class="bd">
+          <tr><td class="muted">durch Wertsteigerung</td><td class="r" id="vm-d-wert"></td></tr>
+          <tr><td class="muted">durch Tilgung (Schuldenabbau)</td><td class="r" id="vm-d-tilg"></td></tr>
+          <tr><td class="muted">kumulierter Cashflow</td><td class="r" id="vm-d-cf"></td></tr>
+          <tr><td class="muted">eingesetztes Eigenkapital</td><td class="r" id="vm-d-ek"></td></tr>
+        </table>
+      </div>
+      <div class="group" style="margin-bottom:0;">
+        <div class="gh"><h3>Szenarien Nettovermögen</h3><small>nach Zeitraum</small></div>
+        <table class="bd" id="vm-szen"></table>
+        <p style="font-size:11.5px;color:var(--faint);margin:12px 0 0;">Nur die Wertsteigerung variiert; Tilgung bleibt gleich.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="gh"><h3>Jahr für Jahr</h3></div>
+    <div style="overflow-x:auto;">
+      <table class="bd" id="vm-tabelle" style="min-width:480px;"></table>
+    </div>
+    <p style="font-size:11.5px;color:var(--faint);margin:12px 0 0;">Vereinfachung: Annuität bleibt konstant; laufende Kosten werden nicht fortgeschrieben; nach Ablauf der Zinsbindung kann sich der Zins ändern. Werte sind Schätzungen ohne Gewähr.</p>
+  </div>
+</section>
+
+<!-- ============ HAUSHALT & BANK ============ -->
+<section class="panel" id="haushalt">
+  <div class="prose" style="max-width:none;">
+    <h2>Haushaltsrechnung &amp; Bank</h2>
+    <p class="lede">Was bleibt der Bank zufolge übrig – und wie viel Spielraum frisst dieser Kauf für die nächste Finanzierung? Der geplante Kauf wird automatisch aus dem Reiter „Rechner“ übernommen.</p>
+    <div class="note"><strong>So denkt die Bank:</strong> Sie stellt deine nachhaltigen Einnahmen den Ausgaben gegenüber; der Überschuss muss die Rate tragen. Dabei rechnet sie mit <em>eigenen Pauschalen</em> für die Lebenshaltung (~600–800 € für eine Person, +200–250 € je weitere), nicht mit deinen echten Ausgaben. Mieteinnahmen zählt sie nur teilweise an (üblich ~70–80 %), um Leerstand und Kosten abzudecken.</div>
+  </div>
+
+  <div class="calc-grid" style="margin-top:18px;">
+    <div>
+      <div class="group">
+        <div class="gh"><h3>Einnahmen</h3><small>monatlich, netto</small></div>
+        <div class="field"><label>Netto-Haushaltseinkommen<span class="hint">Gehalt, nachhaltige Einkünfte</span></label><div class="ctrl"><input type="number" id="hh_einkommen" step="100"><span class="unit">€</span></div></div>
+        <div class="field"><label>Bestehende Kaltmieten<span class="hint">aus aktuellem Portfolio</span></label><div class="ctrl"><input type="number" id="hh_mieten" step="50"><span class="unit">€</span></div></div>
+        <div class="field"><label>Mietansatz der Bank<span class="hint">Anteil der Mieten, der zählt</span></label><div class="ctrl"><input type="number" id="hh_ansatz" step="5"><span class="unit">%</span></div></div>
+      </div>
+      <div class="group" style="margin-bottom:0;">
+        <div class="gh"><h3>Ausgaben</h3><small>monatlich</small></div>
+        <div class="field"><label>Lebenshaltungspauschale<span class="hint">Bank-Pauschale, nicht echte Kosten</span></label><div class="ctrl"><input type="number" id="hh_pauschale" step="50"><span class="unit">€</span></div></div>
+        <div class="field"><label>Bestehende Kreditraten<span class="hint">alle laufenden Annuitäten</span></label><div class="ctrl"><input type="number" id="hh_raten" step="50"><span class="unit">€</span></div></div>
+        <div class="field"><label>Sonstige Verpflichtungen<span class="hint">Unterhalt, Leasing, Versicherungen</span></label><div class="ctrl"><input type="number" id="hh_sonstige" step="25"><span class="unit">€</span></div></div>
+      </div>
+    </div>
+
+    <div class="results">
+      <div class="verdict" id="hh-verdict"><div class="big num" id="hh-cf"></div><div class="lbl" id="hh-lbl"></div></div>
+      <div class="metrics">
+        <div class="metric"><div class="k">Überschuss VOR dem Kauf</div><div class="v num" id="hh-freivor"></div></div>
+        <div class="metric"><div class="k">Überschuss NACH dem Kauf</div><div class="v num" id="hh-freinach"></div></div>
+        <div class="metric"><div class="k">Anrechenbares Einkommen</div><div class="v num" id="hh-anrech"></div></div>
+        <div class="metric"><div class="k">Mögliches Zusatz-Darlehen<span class="hint" style="font-size:11px;color:var(--faint)"> mit Restüberschuss</span></div><div class="v num" id="hh-restkap"></div></div>
+      </div>
+      <div class="group" style="margin-bottom:0;">
+        <div class="gh"><h3>Auswirkung des geplanten Kaufs</h3></div>
+        <table class="bd">
+          <tr><td class="muted">Neue Kaltmiete (angerechnet)</td><td class="r pos" id="hh-neumiete"></td></tr>
+          <tr><td class="muted">Neue Annuität (Rate)</td><td class="r neg" id="hh-neurate"></td></tr>
+          <tr class="sect"><td>Veränderung des Überschusses</td><td class="r" id="hh-delta"></td></tr>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <div class="group">
+    <div class="gh"><h3>Beleihung &amp; Blankoanteil</h3></div>
+    <div class="field" style="max-width:420px;"><label>Beleihungswert<span class="hint">% vom Kaufpreis – Bank rechnet konservativ</span></label><div class="ctrl"><input type="number" id="bw_satz" step="1"><span class="unit">%</span></div></div>
+    <div class="metrics" style="grid-template-columns:repeat(4,1fr); margin-top:14px;">
+      <div class="metric"><div class="k">Beleihungswert</div><div class="v num" id="bw-wert"></div></div>
+      <div class="metric"><div class="k">Beleihungsauslauf<span class="hint" style="font-size:11px;color:var(--faint)"> Kredit ÷ Kaufpreis</span></div><div class="v num" id="bw-auslauf"></div></div>
+      <div class="metric"><div class="k">Blankoanteil</div><div class="v num" id="bw-blanko"></div></div>
+      <div class="metric"><div class="k">davon Blanko</div><div class="v num" id="bw-blankoproz"></div></div>
+    </div>
+    <div class="note" style="margin-bottom:0;"><strong>Was der Blankoanteil bedeutet:</strong> Der Teil des Kredits oberhalb des Beleihungswerts ist nicht durch die Immobilie besichert. Banken verlangen dafür einen Zinsaufschlag und prüfen strenger – manche begrenzen den Blankoanteil oder verlangen, dass dein Haushaltsüberschuss ihn klar trägt. Bei 100 %-Finanzierung ist dein Beleihungsauslauf hoch und der Blankoanteil entsprechend groß. Mehr Eigenkapital oder ein niedrigerer Kaufpreis senken ihn.</div>
+  </div>
+</section>
+
+<!-- ============ ERKLÄRUNGEN ============ -->
+<section class="panel" id="erklaerungen">
+  <div class="prose">
+    <h2>Erklärungen</h2>
+    <p class="lede">Was jede Zahl bedeutet – und wo die typischen Denkfehler lauern.</p>
+
+    <div class="note"><strong>Grundsatz:</strong> Die wichtigste Zahl für deine Entscheidung ist der <em>Cashflow nach Tilgung</em>. Renditen mit Hebel sehen oft beeindruckend aus, sagen aber wenig darüber, ob am Monatsende Geld übrig bleibt.</div>
+
+    <h3>Cashflow vor und nach Tilgung</h3>
+    <p><strong>Vor Tilgung</strong> zeigt, ob das Objekt seine Zinsen und laufenden Kosten aus der Miete trägt. <strong>Nach Tilgung</strong> zieht zusätzlich die Tilgung ab – also das, was du tatsächlich monatlich aufbringst oder übrig hast.</p>
+    <p>Die Tilgung ist kein Verlust: Sie baut dein Vermögen auf (du reduzierst Schulden). Aber sie ist echtes Geld, das fließt. Ein Objekt, das „vor Tilgung“ leicht positiv, „nach Tilgung“ aber negativ ist, kostet dich Monat für Monat Liquidität – auch wenn du dabei Vermögen aufbaust.</p>
+
+    <h3>Bruttomietrendite</h3>
+    <div class="formula">Jahres-Kaltmiete ÷ Kaufpreis × 100</div>
+    <p>Schnelle erste Einordnung. Berücksichtigt keine Kosten und keine Nebenkosten des Kaufs – also bewusst grob.</p>
+
+    <h3>Nettomietrendite</h3>
+    <div class="formula">(Jahres-Kaltmiete − laufende Kosten) ÷ (Kaufpreis + Nebenkosten + Sanierung) × 100</div>
+    <p>Die ehrlichere Renditekennzahl: Sie zieht die nicht umlegbaren Kosten ab und rechnet die Kaufnebenkosten in die Investition ein.</p>
+
+    <h3>Eigenkapitalrendite – Vorsicht Hebel</h3>
+    <p>Es gibt zwei Varianten, und sie können weit auseinanderliegen:</p>
+    <div class="formula">Cashflow-Variante = Cashflow vor Tilgung × 12 ÷ eingesetztes Eigenkapital</div>
+    <div class="formula">Inkl. Tilgung = (Cashflow vor Tilgung + Tilgung) × 12 ÷ Eigenkapital</div>
+    <p>Die zweite Variante zählt die Tilgung als „Rendite“ mit – obwohl das Geld nicht in deine Tasche fließt, sondern Schulden abbaut. Weil bei hoher Finanzierung das eingesetzte Eigenkapital sehr klein ist, wirkt schon ein kleiner Betrag im Zähler als riesige Prozentzahl. Das ist der Leverage-Effekt: rechnerisch korrekt, aber leicht irreführend.</p>
+    <div class="note"><strong>Merke:</strong> Eine EK-Rendite von „19 %“ heißt nicht, dass du 19 % Bargeld verdienst. Entscheide nach dem Cashflow nach Tilgung, nicht nach der Hebel-Rendite.</div>
+
+    <h3>Break-even Kaufpreis &amp; Break-even Miete</h3>
+    <p>Der <strong>Break-even Kaufpreis</strong> ist der höchste Preis, bei dem der Cashflow nach Tilgung gerade null ist. Liegt der Angebotspreis darüber, zahlst du drauf. Die <strong>Break-even Miete</strong> ist die nötige Kaltmiete je m², damit es sich nach Tilgung trägt – die Messlatte für deine Mietannahme.</p>
+
+    <h3>Kaufnebenkosten</h3>
+    <p>Grunderwerbsteuer (Bayern 3,5 %), Notar &amp; Grundbuch (~1,5–2 %) und ggf. Maklerprovision (oft 3,57 %). Zusammen rund 5,5 % (provisionsfrei) bis ~9 % (mit Makler). Diese Summe ist dein typisches Mindest-Eigenkapital, da Banken sie selten mitfinanzieren.</p>
+
+    <h3>Instandhaltung – m²-Methode statt Prozent</h3>
+    <p>Realistischer als „1 % vom Kaufpreis“ ist die m²-basierte Schätzung (Petersche Formel, ~1,20–1,50 €/m² pro Monat). Die Prozentmethode verzerrt: In teuren Lagen überschätzt sie den Aufwand, weil der Verschleiß nicht am Kaufpreis hängt, sondern an Fläche und Alter.</p>
+
+    <h3>Nicht umlagefähiges Hausgeld</h3>
+    <p>Vom gesamten Hausgeld kannst du den umlagefähigen Teil (Heizung, Wasser, Müll …) auf den Mieter umlegen. Der Rest – vor allem WEG-Verwaltung und Teile der Rücklage – bleibt bei dir und ist eine echte Kostenposition. <strong>Hol dir vor dem Kauf die echte Hausgeldabrechnung.</strong></p>
+
+    <h3>Mietausfallwagnis</h3>
+    <p>Puffer für Leerstand und Mietausfall (üblich ~2 %). Gerade in kleineren B/C-Orten mit dünnerem Mieterpool nicht ausschalten – eher etwas höher ansetzen.</p>
+
+    <h3>Möblierungszuschlag (Einbauküche)</h3>
+    <p>Eine vom Vermieter gestellte Einbauküche rechtfertigt einen Zuschlag auf die ortsübliche Miete (grob 0,5 €/m² bzw. ~40–60 €/Monat). Im Rechner als fester Eurobetrag.</p>
+
+    <h3>AfA &amp; Steuer</h3>
+    <p>Die AfA (Absetzung für Abnutzung) schreibt jährlich einen Teil des <em>Gebäudewerts</em> steuerlich ab (Standard 2 %; Grund &amp; Boden zählt nicht). Sie ist eine „Phantomkostenposition“: Sie mindert dein zu versteuerndes Ergebnis, kostet aber kein echtes Geld. Zusammen mit den abziehbaren Zinsen entsteht oft ein steuerlicher Verlust → Erstattung → besserer Cashflow nach Steuern.</p>
+    <p>Wichtig: Fällt durch Tilgung der Zinsanteil weg, steigt das steuerliche Ergebnis – die AfA bleibt gleich wertvoll, aber die Gesamtsteuerlast steigt. Und nach ~50 Jahren ist das Gebäude voll abgeschrieben, die AfA entfällt.</p>
+
+    <div class="note"><strong>Kein Berater-Ersatz:</strong> Dieses Tool liefert eine fundierte Schätzung, ersetzt aber keinen Steuerberater und keine Finanzierungsberatung. Miete, Hausgeld und künftiger Instandhaltungsbedarf bleiben Annahmen. Entscheide auf Basis des konservativen Szenarios mit allen Kosten an.</div>
+  </div>
+</section>
+
+<!-- ============ STRATEGIE ============ -->
+<section class="panel" id="strategie">
+  <div class="prose">
+    <h2>Strategie: Finanzielle Unabhängigkeit mit Immobilien</h2>
+    <p class="lede">Ein nüchterner Rahmen – cashflow-orientierte Mietobjekte in B/C-Lagen im Münchner Umland, mit Hebel aufgebaut und über Jahre skaliert.</p>
+
+    <h3>Das Grundprinzip</h3>
+    <p>Ziel ist passives Einkommen, das deine Lebenshaltung deckt. Der Weg dorthin: ein Portfolio aus Wohnungen, die sich möglichst selbst tragen (mindestens nach Tilgung neutral), finanziert mit hohem Fremdkapital und wenig eigenem Geld. Du finanzierst den Kaufpreis weitgehend über die Bank und bringst vor allem die Kaufnebenkosten selbst auf. So bindet jedes Objekt wenig Kapital – und der Mieter tilgt über die Jahre deinen Kredit.</p>
+    <p>Vermögen entsteht dabei aus drei Quellen: <strong>Tilgung</strong> (der Kredit schrumpft), <strong>Mietsteigerung</strong> (der Cashflow wächst) und <strong>Wertentwicklung</strong> (langfristig, aber unsicher). Der reine Bargeld-Cashflow ist in den ersten Jahren bewusst nahe null – das ist normal und kein Fehler.</p>
+
+    <h3>Die drei Phasen</h3>
+    <div class="phase"><div class="tag">Phase 1</div><h4>Fundament — 1 bis 2 Objekte</h4><p>Lerne den Prozess, werde für Banken berechenbar (saubere Unterlagen, Bonität), und kaufe dein erstes Objekt streng nach diesem Rechner. Baue parallel einen Liquiditätspuffer auf. Ziel hier ist nicht Tempo, sondern ein sauberer erster Deal, der die konservative Rechnung besteht.</p></div>
+    <div class="phase"><div class="tag">Phase 2</div><h4>Skalierung — 3 bis 6 Objekte</h4><p>Wiederhole das Muster in deinen Suchregionen: Heimatregion (Rosenheim, Miesbach, Mühldorf, Altötting), S-Bahn-Gürtel und Raum Augsburg/Aichach-Friedberg. Finanziere die nächsten Nebenkosten aus gespartem Cashflow, steigenden Mieten und freiwerdendem Spielraum. Behalte deine Gesamtverschuldung im Blick – Banken bewerten dein Gesamtengagement, nicht nur das einzelne Objekt.</p></div>
+    <div class="phase"><div class="tag">Phase 3</div><h4>Ernte — Optimierung</h4><p>Mit fortschreitender Tilgung und gestiegenen Mieten kippt der Cashflow ins klare Plus. Jetzt kannst du Tilgung erhöhen, umschulden oder den wachsenden Nettomietertrag dein Gehalt ersetzen lassen. Die Unabhängigkeit kommt nicht aus einem genialen Einzelkauf, sondern aus Wiederholung und Zeit.</p></div>
+
+    <h3>Die Rechnung der Unabhängigkeit (ehrlich)</h3>
+    <p>Lege dein monatliches Freiheitsziel fest – die Summe, die deine Lebenshaltung deckt. In der Aufbauphase trägt sich jedes Objekt grob selbst, der spendierbare Cashflow ist klein. Das relevante Einkommen entsteht erst, wenn Kredite weitgehend getilgt sind (dann behältst du fast die volle Miete) oder wenn genug Einheiten zusammenkommen, dass auch dünne Beträge in Summe tragen.</p>
+    <div class="note"><strong>Zeithorizont:</strong> Das ist ein 10–20-Jahres-Projekt, kein schneller Cashflow-Trick. Wer dir „sofort reich mit Immobilien“ verspricht, verkauft dir etwas. Deine Kennzahl ist nicht die schnellste Rendite, sondern die Zahl, die auch im konservativen Szenario hält.</div>
+
+    <h3>Deine Regeln</h3>
+    <div class="phase">
+      <div class="rule"><div class="n">1</div><div>Rechne Instandhaltung immer realistisch (m²-Methode). Trau keinem Tool, das sie versteckt – genau so entsteht der scheinbar positive Cashflow.</div></div>
+      <div class="rule"><div class="n">2</div><div>Zähle das nicht umlegbare Hausgeld als echte Kostenposition. Hol dir die reale Abrechnung vor der Entscheidung.</div></div>
+      <div class="rule"><div class="n">3</div><div>Belege die angesetzte Miete mit 2–3 echten, aktuellen Vergleichsinseraten ähnlicher Größe und Ausstattung.</div></div>
+      <div class="rule"><div class="n">4</div><div>Misstraue Preisen weit unter dem Ortsschnitt. Kläre das „Warum“: Erbbaurecht, hohes Hausgeld, anstehende Sonderumlage, Lage im Haus.</div></div>
+      <div class="rule"><div class="n">5</div><div>Entscheide nach dem konservativen Szenario mit allen Kosten an – nicht nach der optimistischen Variante.</div></div>
+      <div class="rule"><div class="n">6</div><div>Lage mit echten Nachfragetreibern: Arbeitgeber, Bahn-/S-Bahn-Anbindung, Pendlerströme. In dünnen Märkten Mietausfallwagnis anlassen.</div></div>
+    </div>
+
+    <h3>Risikomanagement</h3>
+    <ul>
+      <li><strong>Zinsänderungsrisiko:</strong> lange Zinsbindung wählen und für die Anschlussfinanzierung höhere Zinsen einkalkulieren.</li>
+      <li><strong>Liquiditätspuffer:</strong> Reserve für mehrere Monatsraten plus Reparaturpuffer je Einheit – nie ohne Puffer kaufen.</li>
+      <li><strong>Klumpenrisiko:</strong> über Orte und Objekte streuen, statt alles in eine Lage zu setzen.</li>
+      <li><strong>Tragfähigkeit:</strong> nicht über die eigene Belastbarkeit hinaus hebeln; mehrere knappe Objekte summieren sich zu echtem Risiko.</li>
+      <li><strong>WEG-Risiken:</strong> Protokolle lesen, Rücklage und geplante Sonderumlagen prüfen.</li>
+    </ul>
+
+    <div class="note"><strong>Hinweis:</strong> Dies ist ein persönlicher strategischer Rahmen, keine Anlage-, Steuer- oder Finanzierungsberatung. Zieh für Finanzierung und Steuer Fachleute hinzu und triff Kaufentscheidungen eigenverantwortlich.</div>
+  </div>
+</section>
+
+</main>
+
+<footer>
+  Immobilien-Cashflow-Rechner · Schätzwerte ohne Gewähr · keine Anlage-, Steuer- oder Finanzierungsberatung · zur eigenverantwortlichen Nutzung
+</footer>
+
+<script>
+(function(){
+  var DEFAULTS={
+    kaufpreis:220000, flaeche:98, sanierung:0,
+    grest:3.5, notar:2.0, makler:3.57, ekproz:0, nkfin:false,
+    zins:3.8, tilgung:1.5,
+    mieteqm:12.0, moeblierung:0,
+    inston:true, inst:1.35, hausgeld:45, mietverwaltung:25, maon:true, ma:2,
+    steueron:false, steuersatz:42, gebanteil:75, afasatz:2,
+    wachstum:2.5, mietwachstum:2.0, jahre:15,
+    hh_einkommen:3500, hh_mieten:0, hh_ansatz:75, hh_pauschale:1100, hh_raten:0, hh_sonstige:0, bw_satz:90
+  };
+  var KEYS=Object.keys(DEFAULTS);
+  var checks=['nkfin','inston','maon','steueron'];
+  var STORE='ifr-cashflow-v1';
+  var g=function(id){return document.getElementById(id);};
+
+  var nf0=new Intl.NumberFormat('de-DE',{maximumFractionDigits:0});
+  function eur(n){return nf0.format(Math.round(n))+' €';}
+  function sign(n){return (n>=0?'+':'−')+nf0.format(Math.abs(Math.round(n)))+' €';}
+  function pct(n){if(!isFinite(n))return '–'; return n.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';}
+  function val(id){var e=g(id); var v=parseFloat(e.value); return isNaN(v)?0:v;}
+
+  function save(){
+    try{var o={}; KEYS.forEach(function(k){o[k]=checks.indexOf(k)>=0?g(k).checked:g(k).value;}); localStorage.setItem(STORE,JSON.stringify(o));}catch(e){}
+  }
+  function load(){
+    var o=null; try{o=JSON.parse(localStorage.getItem(STORE));}catch(e){}
+    KEYS.forEach(function(k){
+      var v=(o&&o[k]!==undefined)?o[k]:DEFAULTS[k];
+      if(checks.indexOf(k)>=0){g(k).checked=(v===true||v==='true');}else{g(k).value=v;}
+    });
+  }
+  window.resetDefaults=function(){
+    KEYS.forEach(function(k){ if(checks.indexOf(k)>=0){g(k).checked=DEFAULTS[k];}else{g(k).value=DEFAULTS[k];} });
+    save(); calc();
+  };
+
+  function calc(){
+    var kp=val('kaufpreis'), fl=val('flaeche'), san=val('sanierung');
+    var grest=val('grest'), notar=val('notar'), makler=val('makler');
+    var ekproz=val('ekproz'), nkfin=g('nkfin').checked;
+    var zins=val('zins'), tilg=val('tilgung');
+    var mqm=val('mieteqm'), moeb=val('moeblierung');
+    var inston=g('inston').checked, instQm=val('inst');
+    var hg=val('hausgeld'), mv=val('mietverwaltung');
+    var maon=g('maon').checked, maPct=val('ma');
+    var stOn=g('steueron').checked, satz=val('steuersatz'), geb=val('gebanteil'), afaSatz=val('afasatz');
+
+    // live labels
+    g('kaufpreis-out').textContent=eur(kp);
+    g('zins-out').textContent=pct(zins);
+    g('tilgung-out').textContent=pct(tilg);
+    g('mieteqm-out').textContent=mqm.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2})+' €/m²';
+    g('inst').disabled=!inston; g('ma').disabled=!maon;
+    g('steuersatz').disabled=!stOn; g('gebanteil').disabled=!stOn; g('afasatz').disabled=!stOn;
+
+    var nkProz=(grest+notar+makler)/100;
+    var nebenkosten=nkProz*kp;
+    var ekEinsatz=ekproz/100*kp;
+    var kredit=kp-ekEinsatz+(nkfin?nebenkosten:0)+san;
+    var ekGesamt=ekEinsatz+(nkfin?0:nebenkosten);
+
+    var miete=mqm*fl+moeb;
+    var zinsM=zins/100/12*kredit, tilgM=tilg/100/12*kredit, ann=zinsM+tilgM;
+    var inst=inston?instQm*fl:0;
+    var ausfall=maon?maPct/100*miete:0;
+    var bew=inst+hg+mv+ausfall;
+    var cfVor=miete-zinsM-bew, cfNach=miete-ann-bew;
+
+    var afaYear=stOn?afaSatz/100*(geb/100*kp):0;
+    var ergYear=stOn?(miete*12-zinsM*12-afaYear-(inst+hg+mv)*12):0;
+    var steuerYear=stOn?ergYear*satz/100:0;
+    var steuerM=steuerYear/12;
+    var cfSteuer=cfNach-steuerM;
+
+    var gesamt=kp+nebenkosten+san;
+    var brutto=kp>0?miete*12/kp*100:0;
+    var netto=gesamt>0?(miete*12-bew*12)/gesamt*100:0;
+    var ekv=ekGesamt>0?(cfVor*12)/ekGesamt*100:NaN;
+    var eki=ekGesamt>0?(cfVor*12+tilgM*12)/ekGesamt*100:NaN;
+    var ekis=(stOn&&ekGesamt>0)?(cfVor*12+tilgM*12-steuerYear)/ekGesamt*100:NaN;
+
+    // break-even
+    var rate=(zins+tilg)/100/12;
+    var f=(1-ekproz/100+(nkfin?nkProz:0));
+    var beKauf=(rate>0&&f>0)?(miete-bew-rate*san)/(rate*f):NaN;
+    var maF=maon?maPct/100:0;
+    var beMieteAbs=(1-maF)>0?(ann+inst+hg+mv)/(1-maF):NaN;
+    var beMieteQm=(fl>0&&isFinite(beMieteAbs))?(beMieteAbs-moeb)/fl:NaN;
+
+    // verdict
+    var vEl=g('verdict'), cf=g('v-cf'), lbl=g('v-lbl');
+    cf.textContent=sign(cfNach);
+    vEl.className='verdict '+(cfNach>=0?'v-pos':(cfNach>=-75?'v-amber':'v-neg'));
+    lbl.innerHTML=(cfNach>=0?'Cashflow-positiv nach Tilgung':(cfNach>=-75?'Grenzwertig – knapp negativ':'Cashflow-negativ nach Tilgung'))+'<br><span style="color:var(--muted)">pro Monat, '+(stOn?'vor':'ohne')+' Steuer</span>';
+
+    function setV(id,v,n){var e=g(id); e.textContent=v; e.className='v num '+(n>0?'pos':(n<0?'neg':''));}
+    setV('m-cfvor',sign(cfVor),cfVor);
+    setV('m-cfsteuer',stOn?sign(cfSteuer):'–',stOn?cfSteuer:0);
+    g('m-ek').textContent=eur(ekGesamt);
+    g('m-kredit').textContent=eur(kredit);
+    g('m-bekauf').textContent=isFinite(beKauf)?eur(beKauf):'–';
+    g('m-bemiete').textContent=isFinite(beMieteQm)?beMieteQm.toLocaleString('de-DE',{minimumFractionDigits:2,maximumFractionDigits:2}):'–';
+
+    g('r-miete').textContent=eur(miete);
+    g('r-ann').textContent=sign(-ann);
+    g('r-zins').textContent=sign(-zinsM);
+    g('r-tilg').textContent=sign(-tilgM);
+    g('r-inst').innerHTML=inston?sign(-inst):'<span class="off">aus</span>';
+    g('r-hg').textContent=sign(-hg);
+    g('r-mv').textContent=sign(-mv);
+    g('r-ma').innerHTML=maon?sign(-ausfall):'<span class="off">aus</span>';
+    var cfnEl=g('r-cfnach'); cfnEl.textContent=sign(cfNach); cfnEl.className='r '+(cfNach>=0?'pos':'neg');
+    g('r-afa').innerHTML=stOn?eur(afaYear):'<span class="off">aus</span>';
+    g('r-erg').innerHTML=stOn?sign(ergYear):'<span class="off">aus</span>';
+    g('r-steuer').innerHTML=stOn?sign(-steuerM):'<span class="off">aus</span>';
+    g('r-brutto').textContent=pct(brutto);
+    g('r-netto').textContent=pct(netto);
+    g('r-ekv').textContent=pct(ekv);
+    g('r-eki').textContent=pct(eki);
+    g('r-ekis').innerHTML=stOn?pct(ekis):'<span class="off">aus</span>';
+
+    LAST={kp:kp,kredit:kredit,zins:zins,tilg:tilg,miete:miete,inst:inst,hg:hg,mv:mv,maPct:maPct,maon:maon,ekGesamt:ekGesamt};
+    renderVermoegen();
+    renderHaushalt();
+    save();
+  }
+
+  function renderHaushalt(){
+    var gehalt=val('hh_einkommen'), bMieten=val('hh_mieten'), ansatz=val('hh_ansatz')/100;
+    var pausch=val('hh_pauschale'), bRaten=val('hh_raten'), sonst=val('hh_sonstige');
+    var bwSatz=val('bw_satz');
+    var anrech=gehalt+bMieten*ansatz;
+    var freiVor=anrech-pausch-bRaten-sonst;
+    var neuRate=LAST.kp?((LAST.zins+LAST.tilg)/100*LAST.kredit/12):0;
+    var neuMiete=LAST.kp?LAST.miete*ansatz:0;
+    var delta=neuMiete-neuRate;
+    var freiNach=freiVor+delta;
+    var rateProz=(LAST.zins+LAST.tilg)/100;
+    var restkap=(freiNach>0&&rateProz>0)?freiNach*12/rateProz:0;
+
+    g('hh-anrech').textContent=eur(anrech);
+    var fv=g('hh-freivor'); fv.textContent=sign(freiVor); fv.className='v num '+(freiVor>0?'pos':'neg');
+    var fn=g('hh-freinach'); fn.textContent=sign(freiNach); fn.className='v num '+(freiNach>0?'pos':'neg');
+    g('hh-restkap').textContent=freiNach>0?eur(restkap):'0 €';
+    g('hh-neumiete').textContent='+'+eur(neuMiete);
+    g('hh-neurate').textContent=sign(-neuRate);
+    var d=g('hh-delta'); d.textContent=sign(delta); d.className='r '+(delta>=0?'pos':'neg');
+
+    var hv=g('hh-verdict'), hc=g('hh-cf'), hl=g('hh-lbl');
+    hc.textContent=sign(freiNach);
+    hv.className='verdict '+(freiNach>=150?'v-pos':(freiNach>=0?'v-amber':'v-neg'));
+    hl.innerHTML=(freiNach>=150?'Überschuss trägt den Kauf':(freiNach>=0?'Knapp – wenig Puffer':'Überschuss reicht nicht'))+'<br><span style="color:var(--muted)">Haushaltsüberschuss nach dem Kauf, pro Monat</span>';
+
+    var kp=LAST.kp||0, kredit=LAST.kredit||0;
+    var bwert=kp*bwSatz/100;
+    var auslauf=kp>0?kredit/kp*100:0;
+    var blanko=Math.max(0,kredit-bwert);
+    var blankoP=kredit>0?blanko/kredit*100:0;
+    g('bw-wert').textContent=eur(bwert);
+    g('bw-auslauf').textContent=pct(auslauf);
+    var bb=g('bw-blanko'); bb.textContent=eur(blanko); bb.className='v num '+(blanko>0?'neg':'pos');
+    g('bw-blankoproz').textContent=pct(blankoP);
+  }
+
+  var LAST={};
+  function kshort(n){var s=n<0?'−':''; n=Math.abs(n); if(n>=1000)return s+Math.round(n/1000)+'k €'; return s+Math.round(n)+' €';}
+  function restschuldReihe(kredit,zins,tilg,N){
+    var mRate=zins/100/12, payM=(zins+tilg)/100*kredit/12, bal=kredit, arr=[bal];
+    for(var y=1;y<=N;y++){ for(var mth=0;mth<12;mth++){ var ip=bal*mRate, pp=payM-ip; if(pp>=bal){bal=0;} else {bal-=pp;} } arr.push(bal); }
+    return arr;
+  }
+  function renderVermoegen(){
+    var w=val('wachstum'), m=val('mietwachstum'), N=Math.round(val('jahre'));
+    g('wachstum-out').textContent=w.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+    g('mietwachstum-out').textContent=m.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' %';
+    g('jahre-out').textContent=N+' Jahre';
+    if(!LAST.kp){return;}
+    var kp=LAST.kp, kredit=LAST.kredit, zins=LAST.zins, tilg=LAST.tilg;
+    var annM=(zins+tilg)/100*kredit/12, fixed=LAST.inst+LAST.hg+LAST.mv, maF=LAST.maon?LAST.maPct/100:0;
+
+    var rest=restschuldReihe(kredit,zins,tilg,N);
+    var wert=[], netto=[], cum=[0], c=0;
+    for(var y=0;y<=N;y++){ wert[y]=kp*Math.pow(1+w/100,y); netto[y]=wert[y]-rest[y]; }
+    for(var y=1;y<=N;y++){ var r=LAST.miete*Math.pow(1+m/100,y-1); var cf=r-annM-fixed-maF*r; c+=cf*12; cum[y]=c; }
+
+    var wertN=wert[N], restN=rest[N], nettoN=netto[N], cumN=cum[N];
+    var dWert=wertN-kp, dTilg=kredit-restN, ekG=LAST.ekGesamt;
+    var zuwachs=nettoN+cumN-ekG;
+
+    function setv(id,t,n){var e=g(id);e.textContent=t;e.className='v num '+(n>0?'pos':(n<0?'neg':''));}
+    setv('vm-wert',eur(wertN),1);
+    g('vm-rest').textContent=eur(restN); g('vm-rest').className='v num';
+    setv('vm-netto',eur(nettoN),nettoN);
+    setv('vm-zuwachs',sign(zuwachs),zuwachs);
+    g('vm-d-wert').innerHTML=sign(dWert); g('vm-d-wert').className='r '+(dWert>=0?'pos':'neg');
+    g('vm-d-tilg').textContent=sign(dTilg);
+    g('vm-d-cf').innerHTML=sign(cumN); g('vm-d-cf').className='r '+(cumN>=0?'pos':'neg');
+    g('vm-d-ek').textContent=eur(ekG);
+
+    // chart
+    var step=Math.max(1,Math.ceil(N/12)), yrs=[]; for(var y=0;y<=N;y+=step){yrs.push(y);} if(yrs[yrs.length-1]!==N)yrs.push(N);
+    var maxV=0; for(var y=0;y<=N;y++){maxV=Math.max(maxV,wert[y],netto[y]);}
+    var W=720,H=300,padL=8,padR=8,padT=14,padB=26, plotH=H-padT-padB, plotW=W-padL-padR;
+    var bw=plotW/yrs.length*0.62;
+    var svg='<svg viewBox="0 0 '+W+' '+H+'" width="100%" preserveAspectRatio="xMidYMid meet" font-family="IBM Plex Mono, monospace">';
+    for(var gi=0;gi<=3;gi++){var gy=padT+plotH*gi/3; var gv=maxV*(1-gi/3); svg+='<line x1="'+padL+'" y1="'+gy+'" x2="'+(W-padR)+'" y2="'+gy+'" stroke="#e4ded1"/>'; svg+='<text x="'+(W-padR)+'" y="'+(gy-3)+'" font-size="10" fill="#9aa097" text-anchor="end">'+kshort(gv)+'</text>';}
+    yrs.forEach(function(y,i){
+      var cx=padL+plotW*(i+0.5)/yrs.length, x=cx-bw/2;
+      var rH=rest[y]/maxV*plotH, nH=netto[y]/maxV*plotH;
+      var baseY=padT+plotH;
+      if(rest[y]>0)svg+='<rect x="'+x+'" y="'+(baseY-rH)+'" width="'+bw+'" height="'+rH+'" fill="#cdc8bb" rx="2"/>';
+      if(netto[y]>0)svg+='<rect x="'+x+'" y="'+(baseY-rH-nH)+'" width="'+bw+'" height="'+nH+'" fill="#2f5d4f" rx="2"/>';
+      svg+='<text x="'+cx+'" y="'+(baseY+15)+'" font-size="10" fill="#6c7269" text-anchor="middle">J'+y+'</text>';
+    });
+    svg+='</svg>';
+    g('vm-chart').innerHTML=svg;
+
+    // scenarios
+    var scen=[0,1.5,3,4.5], sh='';
+    scen.forEach(function(s){ var nv=kp*Math.pow(1+s/100,N)-restN; sh+='<tr><td class="muted">'+s.toLocaleString('de-DE',{minimumFractionDigits:1,maximumFractionDigits:1})+' % p.a.</td><td class="r '+(nv>=0?'pos':'neg')+'">'+eur(nv)+'</td></tr>'; });
+    g('vm-szen').innerHTML=sh;
+
+    // year table
+    var tstep=N<=20?1:Math.ceil(N/20), th='<tr><td class="muted">Jahr</td><td class="r muted">Wert</td><td class="r muted">Restschuld</td><td class="r muted">Nettovermögen</td><td class="r muted">kum. Cashflow</td></tr>';
+    for(var y=tstep;y<=N;y+=tstep){ th+='<tr><td>'+y+'</td><td class="r">'+eur(wert[y])+'</td><td class="r">'+eur(rest[y])+'</td><td class="r '+(netto[y]>=0?'pos':'neg')+'">'+eur(netto[y])+'</td><td class="r '+(cum[y]>=0?'pos':'neg')+'">'+sign(cum[y])+'</td></tr>'; }
+    g('vm-tabelle').innerHTML=th;
+  }
+
+  // tabs
+  document.querySelectorAll('nav.tabs button').forEach(function(b){
+    b.addEventListener('click',function(){
+      document.querySelectorAll('nav.tabs button').forEach(function(x){x.classList.remove('active');});
+      document.querySelectorAll('.panel').forEach(function(x){x.classList.remove('active');});
+      b.classList.add('active'); g(b.dataset.tab).classList.add('active');
+      window.scrollTo({top:0,behavior:'smooth'});
+    });
+  });
+
+  // wire inputs
+  KEYS.forEach(function(k){
+    var e=g(k); if(!e) return;
+    e.addEventListener('input',calc); e.addEventListener('change',calc);
+  });
+
+  load(); calc();
+})();
+</script>
+</body>
+</html>
